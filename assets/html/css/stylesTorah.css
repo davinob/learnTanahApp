@@ -1020,6 +1020,73 @@ a {
 }
 
 
+/* ==================== MY FLAGS (index page) ==================== */
+
+#myFlagsBox {
+    margin: 0 auto 20px;
+    padding: 18px;
+    width: 100%;
+    max-width: 600px;
+    box-sizing: border-box;
+    background: linear-gradient(135deg, #f0f6fd 0%, #e4edf8 100%);
+    border-radius: 16px;
+    border: 1.5px solid #b8cce3;
+    box-shadow: 0 4px 16px rgba(49, 86, 127, 0.08);
+    direction: rtl;
+    text-align: right;
+}
+
+.myFlagsTitle {
+    font-size: 26px;
+    font-weight: 700;
+    color: rgb(47, 109, 187);
+    margin-bottom: 12px;
+    text-align: center;
+    line-height: 1.35;
+}
+
+.myFlagsList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.myFlagsItem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    border-radius: 12px;
+    background: #fff;
+    color: #2a4d70;
+    font-size: 24px;
+    font-weight: 600;
+    text-align: right;
+    cursor: pointer;
+    direction: rtl;
+    box-shadow: 0 1px 4px rgba(42, 77, 112, 0.1);
+}
+
+.myFlagsItem:active {
+    background: #e8f0f8;
+}
+
+.myFlagsFlag {
+    color: rgb(47, 109, 187);
+    flex-shrink: 0;
+}
+
+.myFlagsEmpty {
+    font-size: 22px;
+    color: #5a7290;
+    text-align: center;
+    padding: 10px 4px;
+    line-height: 1.45;
+}
+
+
 /* ==================== GLOBAL SEARCH (index page) ==================== */
 
 #globalSearchBox {
@@ -1483,6 +1550,93 @@ a {
     padding: 0;
 }
 
+/* Tap target on the verse number, plus the bookmark flag. */
+.passukNum {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.passukFlag {
+    color: rgb(47, 109, 187);
+    margin-left: 6px;
+    font-size: 0.9em;
+}
+
+.passukMarked {
+    background: rgba(47, 109, 187, 0.16);
+    border-radius: 6px;
+    padding: 0 4px;
+}
+
+#passukBookmarkNotice {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 99998;
+    box-sizing: border-box;
+    padding: 18px 18px 20px;
+    background: linear-gradient(180deg, #e8f0fb 0%, #f4f8fd 100%);
+    border-bottom: 2px solid rgb(47, 109, 187);
+    box-shadow: 0 4px 14px rgba(42, 77, 112, 0.2);
+    font-size: 22px;
+    line-height: 1.5;
+    max-height: 70vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+#passukBookmarkNotice .pbnTitle {
+    text-align: center;
+    font-weight: bold;
+    font-size: 28px;
+    color: rgb(47, 109, 187);
+    margin-bottom: 14px;
+}
+
+#passukBookmarkNotice .pbnBlock {
+    margin-bottom: 14px;
+}
+
+#passukBookmarkNotice .pbnBlock b {
+    font-size: 1.05em;
+}
+
+#passukBookmarkNotice .pbnHe {
+    direction: rtl;
+    text-align: right;
+}
+
+#passukBookmarkNotice .pbnEn,
+#passukBookmarkNotice .pbnFr {
+    direction: ltr;
+    text-align: left;
+    color: #333;
+}
+
+#passukBookmarkNotice .pbnClose {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin: 16px auto 0;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 12px;
+    background: rgb(47, 109, 187);
+    color: #fff;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+body.passukNoticeOpen {
+    padding-top: var(--passukNoticePad, 0px);
+}
+
 /* Trailing space so the fixed zoom controls cannot cover the bottom number
    strip. `clear` is needed because the strip is floated. */
 .theBody::after {
@@ -1530,5 +1684,64 @@ a {
     #mySidenav .trads,
     #mySidenav .pirushim {
         gap: 10px;
+    }
+
+    #passukBookmarkNotice {
+        font-size: 34px;
+        line-height: 1.45;
+        padding: 20px 22px 24px;
+    }
+
+    #passukBookmarkNotice .pbnTitle {
+        font-size: 40px;
+        margin-bottom: 18px;
+    }
+
+    #passukBookmarkNotice .pbnBlock {
+        margin-bottom: 18px;
+    }
+
+    #passukBookmarkNotice .pbnClose {
+        font-size: 36px;
+        padding: 16px 24px;
+        max-width: 90%;
+    }
+
+    .theBodyMain .accordion {
+        font-size: 40px;
+        padding: 22px 24px;
+    }
+
+    .theBodyMain .accordion::after {
+        font-size: 30px;
+    }
+
+    .theBodyMain .buttonInAccordion {
+        font-size: 36px;
+        padding: 22px 24px;
+    }
+
+    #globalSearchBox .gsTitle,
+    .myFlagsTitle {
+        font-size: 40px;
+    }
+
+    #globalSearchBox #gsInput,
+    #globalSearchBox .gsBtn {
+        font-size: 34px;
+    }
+
+    #globalSearchBox .sToggle,
+    #globalSearchBox .sf {
+        font-size: 30px;
+    }
+
+    .myFlagsItem {
+        font-size: 34px;
+        padding: 18px 20px;
+    }
+
+    .myFlagsEmpty {
+        font-size: 32px;
     }
 }

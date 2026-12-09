@@ -205,6 +205,257 @@ function initClassesBasedOnCookies() {
 		var foot = document.getElementById('prakimFoot');
 		if (foot) foot.scrollLeft = leftPos - scrollBarMiddle;
 	}
+	initPassukFlags();
+}
+
+// ==================== PASUK BOOKMARKS ====================
+// Tap a verse number (right side of the Hebrew line) to flag it.
+// Reopening the page scrolls to the last flagged verse on that page.
+
+var PASSUK_FLAGS_KEY = 'passukFlags';
+var PASSUK_NOTICE_KEY = 'passukBookmarkNoticeSeen';
+
+function currentPageKey() {
+	var href = window.location.href;
+	var markers = ['/html_content/', '/assets/html/'];
+	for (var i = 0; i < markers.length; i++) {
+		var idx = href.indexOf(markers[i]);
+		if (idx >= 0) return href.substring(idx + markers[i].length);
+	}
+	return href;
+}
+
+function loadPassukFlags() {
+	try {
+		return JSON.parse(localStorage.getItem(PASSUK_FLAGS_KEY)) || {};
+	} catch (e) {
+		return {};
+	}
+}
+
+function verseNumberEl(passuk) {
+	var ivrit = passuk.querySelector('.passukIvrit');
+	if (!ivrit) return null;
+	var spans = ivrit.querySelectorAll('span');
+	for (var i = 0; i < spans.length; i++) {
+		var style = (spans[i].getAttribute('style') || '').toLowerCase().replace(/\s/g, '');
+		if (style.indexOf('47,109,187') >= 0 || style.indexOf('2f6dbb') >= 0) {
+			return spans[i];
+		}
+		var t = (spans[i].textContent || '').trim();
+		if (/^\{[^}]+\}$/.test(t) || /^פרק\s/i.test(t)) {
+			return spans[i];
+		}
+	}
+	return null;
+}
+
+function setPassukFlag(numEl, on) {
+	var flag = numEl.querySelector('.passukFlag');
+	if (on && !flag) {
+		flag = document.createElement('span');
+		flag.className = 'passukFlag';
+		flag.textContent = '\u2691';
+		flag.setAttribute('aria-hidden', 'true');
+		numEl.insertBefore(flag, numEl.firstChild);
+	} else if (!on && flag) {
+		flag.parentNode.removeChild(flag);
+	}
+	if (on) numEl.classList.add('passukMarked');
+	else numEl.classList.remove('passukMarked');
+}
+
+function initPassukFlags() {
+	var pesukim = document.querySelectorAll('.newPassuk');
+	if (!pesukim.length) return;
+
+	var key = currentPageKey();
+	var all = loadPassukFlags();
+	var stored = all[key] || [];
+	var markIdx = stored.length ? stored[stored.length - 1] : null;
+	if (stored.length > 1) {
+		all[key] = [markIdx];
+		localStorage.setItem(PASSUK_FLAGS_KEY, JSON.stringify(all));
+	}
+
+	var markedEl = null;
+	var i;
+	for (i = 0; i < pesukim.length; i++) {
+		bindPassukFlag(pesukim[i], i, key, i === markIdx);
+		if (i === markIdx) markedEl = pesukim[i];
+	}
+
+	if (markedEl) {
+		setTimeout(function () {
+			markedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		}, 80);
+	}
+}
+
+function clearPagePassukFlags(exceptIdx) {
+	var pesukim = document.querySelectorAll('.newPassuk');
+	for (var i = 0; i < pesukim.length; i++) {
+		if (i === exceptIdx) continue;
+		var numEl = verseNumberEl(pesukim[i]);
+		if (numEl) setPassukFlag(numEl, false);
+	}
+}
+
+function clearPassukFlagElState(numEl) {
+	numEl.removeAttribute('data-flag-bound');
+	numEl.removeAttribute('role');
+	numEl.classList.remove('passukNum', 'passukMarked');
+	var stale = numEl.querySelector('.passukFlag');
+	if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+}
+
+function bindPassukFlag(passuk, idx, key, isMarked) {
+	var numEl = verseNumberEl(passuk);
+	if (!numEl) return;
+	if (numEl.__passukFlagBound) return;
+	clearPassukFlagElState(numEl);
+	numEl.__passukFlagBound = true;
+	numEl.classList.add('passukNum');
+	numEl.setAttribute('role', 'button');
+	if (isMarked) setPassukFlag(numEl, true);
+
+	numEl.addEventListener('click', function (e) {
+		e.preventDefault();
+		e.stopPropagation();
+		togglePassukFlag(numEl, key, idx);
+	});
+}
+
+function togglePassukFlag(numEl, key, idx) {
+	var all = loadPassukFlags();
+	var list = all[key] || [];
+	var wasMarked = list.indexOf(idx) >= 0;
+
+	if (wasMarked) {
+		delete all[key];
+		setPassukFlag(numEl, false);
+	} else {
+		clearPagePassukFlags(idx);
+		all[key] = [idx];
+		setPassukFlag(numEl, true);
+	}
+	localStorage.setItem(PASSUK_FLAGS_KEY, JSON.stringify(all));
+	if (navigator.vibrate) {
+		try { navigator.vibrate(20); } catch (e) {}
+	}
+}
+
+function passukFlagPageLabel(pageKey) {
+	var m = (pageKey || '').match(/^([^/]+)\/(\d+)\.html$/);
+	if (!m) return pageKey;
+	var folder = m[1];
+	var num = parseInt(m[2], 10);
+	var heb = bookHebrew[folder] || folder;
+	return heb + ' — פרק ' + num;
+}
+
+function passukFlagSortKey(pageKey) {
+	var m = (pageKey || '').match(/^([^/]+)\/(\d+)\.html$/);
+	if (!m) return [9999, 99];
+	var fi = bookFolders.indexOf(m[1]);
+	if (fi < 0) fi = 9998;
+	return [fi, parseInt(m[2], 10)];
+}
+
+function renderMyFlagsList() {
+	var listEl = document.getElementById('myFlagsList');
+	if (!listEl) return;
+
+	var all = loadPassukFlags();
+	var keys = Object.keys(all).filter(function (key) {
+		var arr = all[key];
+		return arr && arr.length > 0;
+	});
+	keys.sort(function (a, b) {
+		var ka = passukFlagSortKey(a);
+		var kb = passukFlagSortKey(b);
+		if (ka[0] !== kb[0]) return ka[0] - kb[0];
+		return ka[1] - kb[1];
+	});
+
+	if (!keys.length) {
+		listEl.innerHTML = "<div class='myFlagsEmpty'>אין סימניות שמורות — סמנו פסוק בדף הקריאה.</div>";
+		return;
+	}
+
+	var html = '';
+	for (var i = 0; i < keys.length; i++) {
+		var key = keys[i];
+		html += "<button type='button' class='myFlagsItem' onclick=\"window.location.replace('" +
+			key.replace(/'/g, '') + "')\">" +
+			"<span class='myFlagsFlag' aria-hidden='true'>&#9873;</span>" +
+			"<span class='myFlagsLabel'>" + passukFlagPageLabel(key) + '</span></button>';
+	}
+	listEl.innerHTML = html;
+}
+
+function initMyFlagsSection() {
+	if (!document.body.classList.contains('theBodyMain')) return;
+	if (document.getElementById('myFlagsBox')) {
+		renderMyFlagsList();
+		return;
+	}
+
+	var box = document.createElement('div');
+	box.id = 'myFlagsBox';
+	box.innerHTML =
+		"<div class='myFlagsTitle'>&#9873; הסימניות שלי</div>" +
+		"<div id='myFlagsList' class='myFlagsList'></div>";
+
+	var anchor = document.getElementById('globalSearchBox') ||
+		document.querySelector('.accordion');
+	document.body.insertBefore(box, anchor);
+	renderMyFlagsList();
+}
+
+function dismissPassukBookmarkNotice() {
+	localStorage.setItem(PASSUK_NOTICE_KEY, '1');
+	var panel = document.getElementById('passukBookmarkNotice');
+	if (panel) panel.parentNode.removeChild(panel);
+	document.body.classList.remove('passukNoticeOpen');
+	document.documentElement.style.removeProperty('--passukNoticePad');
+}
+
+function maybeShowPassukBookmarkNotice() {
+	if (localStorage.getItem(PASSUK_NOTICE_KEY)) return;
+	if (!document.body.classList.contains('theBody') &&
+		!document.body.classList.contains('theBodyMain')) {
+		return;
+	}
+	if (document.getElementById('passukBookmarkNotice')) return;
+
+	var panel = document.createElement('div');
+	panel.id = 'passukBookmarkNotice';
+	panel.setAttribute('role', 'dialog');
+	panel.innerHTML =
+		"<div class='pbnTitle'>&#9873; סימניה / Bookmark / Signet</div>" +
+		"<div class='pbnBlock pbnHe'>" +
+		"<b>עברית:</b> הקש על מספר הפסוק (בצד ימין של שורת הפסוק) כדי לסמן היכן עצרת. " +
+		"בכל דף נשמרת סימניה אחת בלבד — סימון חדש מחליף את הקודם. בפתיחה מחדש יופיע דגל כחול ותיגלגל לפסוק שסימנת. הקש שוב על המספר כדי לבטל." +
+		"</div>" +
+		"<div class='pbnBlock pbnEn'>" +
+		"<b>English:</b> Tap the verse number on the right of the Hebrew line to mark where you stopped. " +
+		"Only one bookmark per page — a new tap replaces the previous. When you open this page again, a blue flag appears and the page scrolls to that verse. Tap again to clear." +
+		"</div>" +
+		"<div class='pbnBlock pbnFr'>" +
+		"<b>Français&nbsp;:</b> Appuyez sur le numéro du verset à droite de la ligne hébraïque pour marquer où vous vous êtes arrêté. " +
+		"Un seul signet par page — un nouvel appui remplace le précédent. À la réouverture, un drapeau bleu s'affiche et la page défile jusqu'à ce verset. Appuyez à nouveau pour effacer." +
+		"</div>" +
+		"<button type='button' class='pbnClose' onclick='dismissPassukBookmarkNotice()'>הבנתי / Got it / Compris</button>";
+	document.body.insertBefore(panel, document.body.firstChild);
+	document.body.classList.add('passukNoticeOpen');
+
+	function syncNoticePadding() {
+		var h = panel.offsetHeight;
+		document.documentElement.style.setProperty('--passukNoticePad', h + 'px');
+	}
+	syncNoticePadding();
+	window.addEventListener('resize', syncNoticePadding);
 }
 
 function hideShow(theClass, obj) {
@@ -1368,7 +1619,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	if (isIndexPage) {
 		initGlobalSearchUI();
+		initMyFlagsSection();
 		restoreSearchOnIndexPage();
+		maybeShowPassukBookmarkNotice();
+		window.addEventListener('pageshow', function () {
+			renderMyFlagsList();
+		});
 	}
 
 	if (isParshaPage) {
@@ -1376,5 +1632,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		initZoomControls();
 		showSearchAliyotNav();
 		restoreSearchOnParshaPage();
+		maybeShowPassukBookmarkNotice();
 	}
 });
