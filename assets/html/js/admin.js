@@ -219,6 +219,9 @@
 		makeEditable();
 		state.selectedEl = null;
 		updateToolbarSelectionLabel();
+		if (typeof initPassukFlags === "function") {
+			try { initPassukFlags(); } catch (e) { log("initPassukFlags after restore:", e); }
+		}
 	}
 
 	function undo() {
@@ -573,6 +576,25 @@
 			if (sel[t].classList.length === 0) {
 				sel[t].removeAttribute("class");
 			}
+		}
+
+		// Passuk bookmark UI (myScript.js) must never be committed.
+		var nums = docClone.querySelectorAll(".passukIvrit span");
+		for (var p = 0; p < nums.length; p++) {
+			var num = nums[p];
+			num.removeAttribute("data-flag-bound");
+			num.removeAttribute("role");
+			num.classList.remove("passukNum", "passukMarked");
+			if (num.classList.length === 0) num.removeAttribute("class");
+			var pf = num.querySelector(".passukFlag");
+			if (pf && pf.parentNode) pf.parentNode.removeChild(pf);
+		}
+		var runtime = docClone.querySelectorAll("#passukBookmarkNotice, #myFlagsBox");
+		for (var r = 0; r < runtime.length; r++) {
+			if (runtime[r].parentNode) runtime[r].parentNode.removeChild(runtime[r]);
+		}
+		if (bodyClone) {
+			bodyClone.classList.remove("passukNoticeOpen");
 		}
 
 		// Reconstruct full HTML document.
